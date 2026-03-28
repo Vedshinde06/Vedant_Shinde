@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vedant Shinde | AI Systems Architect</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@300;500;700&display=swap" rel="stylesheet">
+    <!-- Scripts: Three.js for 3D and GSAP for animations -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    
+    <style>
+        :root {
+            --bg-base: #030305;
+            --text-primary: #f0f0f5;
+            --text-secondary: #8a8f98;
+            --accent: #5e6ad2;
+            --accent-glow: rgba(94, 106, 210, 0.5);
+            --neon: #00f0ff;
+            --neon-glow: rgba(0, 240, 255, 0.3);
+            --glass-bg: rgba(20, 20, 25, 0.4);
+            --glass-border: rgba(255, 255, 255, 0.05);
+            --card-hover: rgba(255, 255, 255, 0.08);
+            --transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            cursor: none; /* Custom cursor */
+        }
+
+        html {
+            scrollbar-width: none; /* Firefox */
+        }
+        ::-webkit-scrollbar {
+            display: none; /* Chrome/Safari */
+        }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        h1, h2, h3, h4, .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        ::selection {
+            background: var(--accent);
+            color: white;
+        }
+
+        /* WebGL Background */
+        #webgl-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -1;
+            pointer-events: auto; /* Allow mouse interaction */
+        }
+
+        /* Custom Cursor */
+        #cursor-dot {
+            position: fixed;
+            width: 8px;
+            height: 8px;
+            background: var(--neon);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+            transition: width 0.2s, height 0.2s, background 0.2s;
+            box-shadow: 0 0 10px var(--neon-glow);
+        }
+
+        #cursor-ring {
+            position: fixed;
+            width: 40px;
+            height: 40px;
+            border: 1px solid var(--text-secondary);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9998;
+            transform: translate(-50%, -50%);
+            transition: width 0.3s, height 0.3s, border-color 0.3s;
+        }
+
+        /* Layout & Containers */
+        main {
+            position: relative;
+            z-index: 10;
+        }
+
+        .section-container {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 6rem 10vw;
+            position: relative;
+        }
+
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 2.5rem;
+            transition: var(--transition);
+        }
+
+        .glass-panel:hover {
+            border-color: rgba(255, 255, 255, 0.15);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Navigation */
+        nav {
+            position: fixed;
+            top: 2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 2rem;
+            z-index: 100;
+            padding: 1rem 2rem;
+            border-radius: 100px;
+        }
+
+        .nav-link {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            transition: var(--transition);
+            position: relative;
+        }
+
+        .nav-link:hover {
+            color: var(--text-primary);
+        }
+
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 50%;
+            width: 0;
+            height: 2px;
+            background: var(--neon);
+            transition: var(--transition);
+            transform: translateX(-50%);
+            box-shadow: 0 0 8px var(--neon-glow);
+        }
+
+        .nav-link:hover::after {
+            width: 100%;
+        }
+
+        /* Command Palette Hint */
+        .cmd-hint {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            opacity: 0.5;
+            transition: opacity 0.3s;
+        }
+        .cmd-hint:hover { opacity: 1; }
+        .kbd {
+            background: rgba(255,255,255,0.1);
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            font-family: monospace;
+            border: 1px solid var(--glass-border);
+        }
+
+        /* Typography & Modules */
+        .badge {
+            display: inline-block;
+            padding: 0.4rem 0.8rem;
+            font-size: 0.75rem;
+            letter-spacing: 1px;
+            border-radius: 100px;
+            background: rgba(94, 106, 210, 0.1);
+            color: #8b96f5;
+            border: 1px solid rgba(94, 106, 210, 0.3);
+            text-transform: uppercase;
+            margin-bottom: 1rem;
+        }
+
+        .title-huge {
+            font-size: clamp(3rem, 8vw, 6rem);
+            font-weight: 700;
+            line-height: 1.1;
+            letter-spacing: -0.02em;
+            margin-bottom: 1.5rem;
+            background: linear-gradient(135deg, #fff 0%, #8a8f98 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            font-size: clamp(1.2rem, 2vw, 1.5rem);
+            color: var(--text-secondary);
+            font-weight: 300;
+            max-width: 600px;
+            margin-bottom: 3rem;
+        }
+
+        .section-title {
+            font-size: clamp(2rem, 4vw, 3.5rem);
+            margin-bottom: 3rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .section-title::before {
+            content: '';
+            display: inline-block;
+            width: 40px;
+            height: 2px;
+            background: var(--neon);
+            box-shadow: 0 0 10px var(--neon-glow);
+        }
+
+        /* Terminal Effect */
+        .terminal {
+            font-family: 'JetBrains Mono', monospace;
+            background: rgba(5, 5, 8, 0.8);
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            padding: 1.5rem;
+            font-size: 0.9rem;
+            color: #a0a5b5;
+        }
+        .terminal .prompt { color: var(--neon); }
+        .terminal .output { color: #fff; margin-top: 0.5rem; }
+
+        /* Projects Grid */
+        .projects-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 2rem;
+            width: 100%;
+        }
+
+        .project-card {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            height: 100%;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .project-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 2px;
+            background: linear-gradient(90deg, transparent, var(--neon), transparent);
+            transform: translateX(-100%);
+            transition: transform 0.6s ease;
+        }
+
+        .project-card:hover::before {
+            transform: translateX(100%);
+        }
+
+        .project-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .tech-stack {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: auto;
+            padding-top: 1rem;
+            border-top: 1px solid var(--glass-border);
+        }
+
+        .tech-pill {
+            font-size: 0.75rem;
+            padding: 0.2rem 0.6rem;
+            background: rgba(255,255,255,0.05);
+            border-radius: 4px;
+            color: var(--text-secondary);
+        }
+
+        .project-detail {
+            display: none;
+            margin-top: 1rem;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            border-left: 2px solid var(--accent);
+            padding-left: 1rem;
+            animation: fadeIn 0.4s ease forwards;
+        }
+        
+        .project-card.active .project-detail {
+            display: block;
+        }
+
+        /* Experience Timeline */
+        .timeline {
+            position: relative;
+            border-left: 2px solid var(--glass-border);
+            padding-left: 2rem;
+            margin-left: 1rem;
+        }
+
+        .timeline-item {
+            position: relative;
+            margin-bottom: 3rem;
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -2.45rem;
+            top: 0.25rem;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--bg-base);
+            border: 2px solid var(--accent);
+            box-shadow: 0 0 10px var(--accent-glow);
+            transition: var(--transition);
+        }
+
+        .timeline-item:hover::before {
+            background: var(--accent);
+        }
+
+        .timeline-date {
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--accent);
+            font-size: 0.85rem;
+            margin-bottom: 0.5rem;
+        }
+
+        /* Skills Setup */
+        .skills-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .skill-group {
+            flex: 1;
+            min-width: 250px;
+        }
+        
+        .skill-group h4 {
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+            border-bottom: 1px solid var(--glass-border);
+            padding-bottom: 0.5rem;
+        }
+
+        /* Contact */
+        .contact-cta {
+            text-align: center;
+            padding: 4rem;
+        }
+
+        .btn-primary {
+            display: inline-block;
+            padding: 1rem 2.5rem;
+            background: transparent;
+            color: var(--text-primary);
+            font-family: 'JetBrains Mono', monospace;
+            text-decoration: none;
+            border: 1px solid var(--neon);
+            border-radius: 4px;
+            position: relative;
+            overflow: hidden;
+            transition: var(--transition);
+            margin-top: 2rem;
+        }
+
+        .btn-primary::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--neon);
+            transform: scaleX(0);
+            transform-origin: right;
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            z-index: -1;
+        }
+
+        .btn-primary:hover {
+            color: var(--bg-base);
+            box-shadow: 0 0 20px var(--neon-glow);
+        }
+
+        .btn-primary:hover::before {
+            transform: scaleX(1);
+            transform-origin: left;
+        }
+
+        /* Command Palette Modal */
+        #cmd-palette-bg {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(5px);
+            z-index: 999;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding-top: 15vh;
+        }
+        #cmd-palette-bg.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .cmd-modal {
+            background: var(--bg-base);
+            border: 1px solid var(--glass-border);
+            width: 100%;
+            max-width: 600px;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.8);
+            transform: translateY(-20px);
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        #cmd-palette-bg.active .cmd-modal {
+            transform: translateY(0);
+        }
+        .cmd-input {
+            width: 100%;
+            background: transparent;
+            border: none;
+            padding: 1.5rem;
+            color: white;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.2rem;
+            border-bottom: 1px solid var(--glass-border);
+        }
+        .cmd-input:focus { outline: none; }
+        .cmd-list { list-style: none; max-height: 300px; overflow-y: auto; }
+        .cmd-item { padding: 1rem 1.5rem; color: var(--text-secondary); border-bottom: 1px solid rgba(255,255,255,0.02); display: flex; justify-content: space-between;}
+        .cmd-item:hover, .cmd-item.selected { background: rgba(255,255,255,0.05); color: white; cursor: pointer; border-left: 2px solid var(--neon); }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Utility animations */
+        .reveal { opacity: 0; transform: translateY(30px); }
+    </style>
+</head>
+<body>
+
+    <!-- 3D Background -->
+    <div id="webgl-container"></div>
+
+    <!-- Custom Cursor -->
+    <div id="cursor-dot"></div>
+    <div id="cursor-ring"></div>
+
+    <!-- Navigation -->
+    <nav class="glass-panel" style="padding: 1rem 2.5rem;">
+        <a href="#hero" class="nav-link interactive" data-hover="text">00 // Home</a>
+        <a href="#about" class="nav-link interactive" data-hover="text">01 // Identity</a>
+        <a href="#projects" class="nav-link interactive" data-hover="text">02 // Systems</a>
+        <a href="#experience" class="nav-link interactive" data-hover="text">03 // Trace</a>
+    </nav>
+
+    <!-- Hint -->
+    <div class="cmd-hint interactive" data-hover="icon">
+        Press <span class="kbd">Ctrl</span> + <span class="kbd">K</span> for command center
+    </div>
+
+    <!-- Command Palette -->
+    <div id="cmd-palette-bg">
+        <div class="cmd-modal">
+            <input type="text" class="cmd-input" id="cmd-input" placeholder="> Type a command or search..." autocomplete="off" spellcheck="false" autofocus>
+            <ul class="cmd-list" id="cmd-list">
+                <li class="cmd-item selected" data-action="scroll" data-target="#projects">Go to Projects <span>↵</span></li>
+                <li class="cmd-item" data-action="scroll" data-target="#experience">View Experience <span>↵</span></li>
+                <li class="cmd-item" data-action="link" data-target="mailto:hiring@vedant.xyz">Send Email <span>↵</span></li>
+                <li class="cmd-item" data-action="theme" data-target="toggle">Toggle System Overload Mode <span>↵</span></li>
+            </ul>
+        </div>
+    </div>
+
+    <main>
+        <!-- HERO -->
+        <section id="hero" class="section-container">
+            <div class="reveal">
+                <span class="badge">System.Init() // v1.0.0</span>
+                <h1 class="title-huge">I engineer systems<br>around AI.</h1>
+                <p class="subtitle">Vedant Shinde. Architecting production-grade multi-agent orchestrations, RAG pipelines, and deterministic workflows from non-deterministic models.</p>
+                
+                <div class="terminal interactive glass-panel" data-hover="card" style="max-width: 600px;">
+                    <div class="prompt">guest@portfolio:~$ whoami</div>
+                    <div class="output">
+                        {<br>
+                        &nbsp;&nbsp;"name": "Vedant Shinde",<br>
+                        &nbsp;&nbsp;"role": "AI Engineer & Systems Builder",<br>
+                        &nbsp;&nbsp;"focus": ["Agentic AI", "RAG Systems", "Backend Architecture"],<br>
+                        &nbsp;&nbsp;"ethos": "I build things that work in production, not just demos."<br>
+                        }
+                    </div>
+                    <div class="prompt" style="margin-top: 1rem;">guest@portfolio:~$ <span class="blink">_</span></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ABOUT -->
+        <section id="about" class="section-container">
+            <h2 class="section-title reveal"><span class="mono">01.</span> Identity & Computation</h2>
+            <div class="glass-panel reveal interactive" data-hover="card">
+                <p style="font-size: 1.1rem; max-width: 800px; margin-bottom: 2rem;">
+                    I am an AI & Data Science undergraduate who bridges the gap between research and production. 
+                    I don't just consume APIs; I design robust backend architectures, optimize vector embeddings for semantic search, and build orchestration layers that give LLMs tools to reason dynamically. 
+                </p>
+                <p style="font-size: 1.1rem; max-width: 800px; color: var(--text-secondary);">
+                    My core thesis: The true value of AI isn't in generating text, but in executing multi-step contextual actions inside secure, scalable systems. Curiosity drives the idea, but execution delivers the product.
+                </p>
+            </div>
+        </section>
+
+        <!-- PROJECTS -->
+        <section id="projects" class="section-container">
+            <h2 class="section-title reveal"><span class="mono">02.</span> Deployed Systems</h2>
+            <div class="projects-grid">
+                
+                <!-- Project 1 -->
+                <div class="project-card glass-panel reveal interactive" onclick="this.classList.toggle('active')" data-hover="card">
+                    <div style="display: flex; justify-content: space-between; align-items: start;">
+                        <h3>SPPU Exam Assistant</h3>
+                        <span style="color: var(--neon); font-family: monospace;">[+] Expnd</span>
+                    </div>
+                    <p style="color: var(--text-secondary); margin-top: 0.5rem;">Multi-Agent RAG Architecture</p>
+                    
+                    <div class="project-detail">
+                        <p><strong>Problem:</strong> Navigating complex, unstructured university exam guidelines is deeply inefficient.</p>
+                        <p style="margin-top: 0.5rem;"><strong>Architecture:</strong> Orchestrated a LangGraph multi-agent workflow that routes queries. Optimized FAISS retrieval indices and integrated tool-based calling to handle multi-hop logic.</p>
+                        <p style="margin-top: 0.5rem;"><strong>Innovation:</strong> Developed custom evaluation datasets to measure and anchor non-deterministic model outputs, ensuring reliability in complex routing paradigms.</p>
+                    </div>
+
+                    <div class="tech-stack">
+                        <span class="tech-pill">LangGraph</span>
+                        <span class="tech-pill">FAISS</span>
+                        <span class="tech-pill">LLM Orchestration</span>
+                        <span class="tech-pill">Python</span>
+                    </div>
+                </div>
+
+                <!-- Project 2 -->
+                <div class="project-card glass-panel reveal interactive" onclick="this.classList.toggle('active')" data-hover="card">
+                    <div style="display: flex; justify-content: space-between; align-items: start;">
+                        <h3>Patient Management API</h3>
+                        <span style="color: var(--neon); font-family: monospace;">[+] Expnd</span>
+                    </div>
+                    <p style="color: var(--text-secondary); margin-top: 0.5rem;">Production Backend Layer</p>
+                    
+                    <div class="project-detail">
+                        <p><strong>Approach:</strong> Engineered a production-grade backend service using FastAPI. Focused on strict data validation schemas, clean routing architecture, and efficient database pooling.</p>
+                        <p style="margin-top: 0.5rem;"><strong>Deployment:</strong> Containerized and deployed via AWS, implementing robust error handling and monitoring integrations typical of enterprise-level microservices.</p>
+                    </div>
+
+                    <div class="tech-stack">
+                        <span class="tech-pill">FastAPI</span>
+                        <span class="tech-pill">AWS</span>
+                        <span class="tech-pill">Docker</span>
+                        <span class="tech-pill">SQL</span>
+                    </div>
+                </div>
+
+                <!-- Project 3 -->
+                <div class="project-card glass-panel reveal interactive" onclick="this.classList.toggle('active')" data-hover="card">
+                    <div style="display: flex; justify-content: space-between; align-items: start;">
+                        <h3>Semantic Movie Engine</h3>
+                        <span style="color: var(--neon); font-family: monospace;">[+] Expnd</span>
+                    </div>
+                    <p style="color: var(--text-secondary); margin-top: 0.5rem;">Vector Space Search</p>
+                    
+                    <div class="project-detail">
+                        <p><strong>Architecture:</strong> Replaced standard tag filtering with a semantic search engine. Generated Word2Vec dense embeddings to map movies into a high-dimensional vector space, computing cosine similarities for retrieval.</p>
+                        <p style="margin-top: 0.5rem;"><strong>Interface:</strong> Wrapped the engine in a responsive Streamlit application for realtime interactive querying.</p>
+                    </div>
+
+                    <div class="tech-stack">
+                        <span class="tech-pill">Word2Vec</span>
+                        <span class="tech-pill">Embeddings</span>
+                        <span class="tech-pill">Streamlit</span>
+                    </div>
+                </div>
+
+                 <!-- Project 4 -->
+                 <div class="project-card glass-panel reveal interactive" onclick="this.classList.toggle('active')" data-hover="card">
+                    <div style="display: flex; justify-content: space-between; align-items: start;">
+                        <h3>Heart Disease Predictor</h3>
+                        <span style="color: var(--neon); font-family: monospace;">[+] Expnd</span>
+                    </div>
+                    <p style="color: var(--text-secondary); margin-top: 0.5rem;">ML Pipeline to Deployment</p>
+                    
+                    <div class="project-detail">
+                        <p><strong>Pipeline:</strong> Constructed an end-to-end ML pipeline. Handled data imputation, crafted evaluation metrics (precision-recall focus due to class imbalance), and trained an optimized XGBoost model.</p>
+                        <p style="margin-top: 0.5rem;"><strong>System:</strong> Built a Flask REST layer over the serialized model to allow edge inference requests.</p>
+                    </div>
+
+                    <div class="tech-stack">
+                        <span class="tech-pill">XGBoost</span>
+                        <span class="tech-pill">Flask</span>
+                        <span class="tech-pill">Pandas</span>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- EXPERIENCE -->
+        <section id="experience" class="section-container">
+            <h2 class="section-title reveal"><span class="mono">03.</span> Execution Trace</h2>
+            <div class="glass-panel reveal" style="max-width: 800px;">
+                <div class="timeline">
+                    <div class="timeline-item interactive" data-hover="card">
+                        <div class="timeline-date">Current / Recent</div>
+                        <h3 style="font-size: 1.5rem;">AI Software Intern <span style="color: var(--text-secondary); font-weight: 300;">@ Padcare</span></h3>
+                        <p style="margin-top: 1rem; color: #d1d5db;">
+                            Led the design and integration of an end-to-end multi-step conversational RAG system, transitioning from generic API calls to an agentic structure targeting complex organizational data.
+                        </p>
+                        <ul style="margin-top: 1rem; margin-left: 1.5rem; color: var(--text-secondary); display: flex; flex-direction: column; gap: 0.5rem;">
+                            <li>Engineered automated query rewriting algorithms to drastically improve document retrieval relevance.</li>
+                            <li>Integrated Gemini API with real-time token streaming channels for optimal user latency.</li>
+                            <li>Architected and implemented role-based authentication layers directly integrated with the AI context scope.</li>
+                            <li>Built clean, self-documenting asynchronous REST endpoints utilizing FastAPI structure.</li>
+                            <li>Developed Pandas data processing pipelines for automated AI-driven reporting workflows.</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="timeline-item interactive" data-hover="card">
+                        <div class="timeline-date">Undergraduate</div>
+                        <h3 style="font-size: 1.3rem; color: var(--text-secondary);">AI & Data Science Student</h3>
+                        <p style="margin-top: 0.5rem; color: #8a8f98;">Building theoretical foundations while obsessively deploying side projects to understand systems engineering.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Skills sub-section -->
+            <div class="reveal" style="margin-top: 5rem;">
+                <h3 style="margin-bottom: 2rem; display: inline-block; border-bottom: 1px solid var(--neon);">Operational Stack</h3>
+                <div class="skills-container glass-panel">
+                    <div class="skill-group">
+                        <h4>Languages / Core</h4>
+                        <p style="font-family: monospace; color: #fff;">Python, C++, SQL, Javascript</p>
+                    </div>
+                    <div class="skill-group">
+                        <h4>AI / ML Engineering</h4>
+                        <p style="font-family: monospace; color: #fff;">LangChain, LangGraph, RAG, FAISS, Word2Vec, LLM APIs (Gemini, Claude, OpenAI)</p>
+                    </div>
+                    <div class="skill-group">
+                        <h4>Backend / Systems</h4>
+                        <p style="font-family: monospace; color: #fff;">FastAPI, Flask, Docker, Pandas</p>
+                    </div>
+                    <div class="skill-group">
+                        <h4>Infrastructure</h4>
+                        <p style="font-family: monospace; color: #fff;">Google Cloud (GCP), AWS, Git</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CONTACT -->
+        <section id="contact" class="section-container" style="min-height: 60vh;">
+            <div class="contact-cta glass-panel reveal interactive" data-hover="card">
+                <h2 style="font-size: clamp(2rem, 4vw, 3rem); margin-bottom: 1rem;">System.Exit(<span style="color:var(--text-secondary)">0</span>)</h2>
+                <p style="color: var(--text-secondary); max-width: 500px; margin: 0 auto;">Currently exploring new opportunities to architect impactful AI systems and robust backend solutions.</p>
+                <a href="mailto:vedantshinde501@gmail.com" class="btn-primary">Initialize Handshake()</a>
+                
+                <div style="margin-top: 3rem; display: flex; justify-content: center; gap: 2rem; font-family: 'JetBrains Mono', monospace; font-size: 0.9rem;">
+                    <a href="https://github.com/Vedshinde06" target="_blank" class="nav-link interactive" data-hover="text">GitHub</a>
+                    <a href="https://www.linkedin.com/in/vedant-shinde-66531a346" target="_blank" class="nav-link interactive" data-hover="text">LinkedIn</a>
+                    <a href="tel:+918080140097" class="nav-link interactive" data-hover="text">+91 8080140097</a>
+                </div>
+            </div>
+            
+            <footer style="margin-top: 5rem; text-align: center; color: var(--text-secondary); font-size: 0.8rem; font-family: monospace;">
+                &copy; <span id="year"></span> Vedant Shinde. Architected globally, deployed locally.
+            </footer>
+        </section>
+
+    </main>
+
+    <script>
+        document.getElementById('year').textContent = new Date().getFullYear();
+
+        /* =========================================================================
+           CUSTOM CURSOR & INTERACTIONS
+           ========================================================================= */
+        const cursorDot = document.getElementById('cursor-dot');
+        const cursorRing = document.getElementById('cursor-ring');
+        let mouseX = window.innerWidth / 2;
+        let mouseY = window.innerHeight / 2;
+        let ringX = window.innerWidth / 2;
+        let ringY = window.innerHeight / 2;
+        
+        document.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+            
+            cursorDot.style.left = mouseX + 'px';
+            cursorDot.style.top = mouseY + 'px';
+        });
+
+        // Smooth cursor follow for outer ring
+        function animateCursor() {
+            ringX += (mouseX - ringX) * 0.15;
+            ringY += (mouseY - ringY) * 0.15;
+            cursorRing.style.left = ringX + 'px';
+            cursorRing.style.top = ringY + 'px';
+            requestAnimationFrame(animateCursor);
+        }
+        animateCursor();
+
+        // Hover states
+        const interactives = document.querySelectorAll('.interactive');
+        interactives.forEach(el => {
+            el.addEventListener('mouseenter', () => {
+                const hoverType = el.getAttribute('data-hover');
+                if(hoverType === 'text') {
+                    cursorRing.style.width = '60px';
+                    cursorRing.style.height = '60px';
+                    cursorRing.style.borderColor = 'var(--neon)';
+                } else if (hoverType === 'icon') {
+                    cursorDot.style.transform = 'translate(-50%, -50%) scale(2)';
+                } else if (hoverType === 'card') {
+                    cursorRing.style.borderColor = 'rgba(255,255,255,0.01)';
+                    cursorDot.style.background = 'var(--text-primary)';
+                }
+            });
+            el.addEventListener('mouseleave', () => {
+                cursorRing.style.width = '40px';
+                cursorRing.style.height = '40px';
+                cursorRing.style.borderColor = 'var(--text-secondary)';
+                cursorDot.style.transform = 'translate(-50%, -50%) scale(1)';
+                cursorDot.style.background = 'var(--neon)';
+            });
+        });
+
+        /* =========================================================================
+           THREE.JS NEURAL/DATA NODE SYSTEM
+           ========================================================================= */
+        const container = document.getElementById('webgl-container');
+        const scene = new THREE.Scene();
+        
+        // Add subtle fog to blend depth
+        scene.fog = new THREE.FogExp2('#030305', 0.0015);
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 1, 2000);
+        camera.position.z = 400;
+
+        const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: false });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); // performance optimization
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        container.appendChild(renderer.domElement);
+
+        // Parameters
+        const particleCount = 450;
+        const maxDistance = 90;
+        
+        const particles = new THREE.BufferGeometry();
+        const positions = new Float32Array(particleCount * 3);
+        const velocities = [];
+
+        for (let i = 0; i < particleCount; i++) {
+            positions[i * 3] = (Math.random() - 0.5) * 1200; // x
+            positions[i * 3 + 1] = (Math.random() - 0.5) * 1000; // y
+            positions[i * 3 + 2] = (Math.random() - 0.5) * 800;  // z
+
+            velocities.push({
+                x: (Math.random() - 0.5) * 0.4,
+                y: (Math.random() - 0.5) * 0.4,
+                z: (Math.random() - 0.5) * 0.4
+            });
+        }
+
+        particles.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+
+        // Node material
+        const pMaterial = new THREE.PointsMaterial({
+            color: 0x5e6ad2,
+            size: 2.5,
+            transparent: true,
+            opacity: 0.8
+        });
+
+        const particleSystem = new THREE.Points(particles, pMaterial);
+        scene.add(particleSystem);
+
+        // Lines geometry
+        const lineMaterial = new THREE.LineBasicMaterial({
+            color: 0x00f0ff,
+            transparent: true,
+            opacity: 0.05
+        });
+
+        // Preallocate line geometry buffers for performance
+        const maxLines = particleCount * 2;
+        const linePositions = new Float32Array(maxLines * 6);
+        const lineGeometry = new THREE.BufferGeometry();
+        lineGeometry.setAttribute('position', new THREE.BufferAttribute(linePositions, 3));
+        const linesMesh = new THREE.LineSegments(lineGeometry, lineMaterial);
+        scene.add(linesMesh);
+
+        // Mouse interaction for 3D
+        let mouse3D = new THREE.Vector2(0, 0);
+        let targetMouse3D = new THREE.Vector2(0, 0);
+        
+        document.addEventListener('mousemove', (e) => {
+            // Normalized coordinates for Three.js
+            targetMouse3D.x = (e.clientX / window.innerWidth) * 2 - 1;
+            targetMouse3D.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        });
+
+        // Scroll affecting camera
+        let scrollY = 0;
+        window.addEventListener('scroll', () => {
+            scrollY = window.scrollY;
+        });
+
+        function animateThree() {
+            requestAnimationFrame(animateThree);
+
+            // Smooth mouse interpolation
+            mouse3D.x += (targetMouse3D.x - mouse3D.x) * 0.05;
+            mouse3D.y += (targetMouse3D.y - mouse3D.y) * 0.05;
+
+            // Camera moves slightly on mouse, heavily on scroll
+            camera.position.x = mouse3D.x * 50;
+            camera.position.y = mouse3D.y * 50 - (scrollY * 0.1);
+            camera.lookAt(scene.position);
+
+            // Rotate entire system slowly
+            scene.rotation.y += 0.0005;
+
+            const posAttribute = particles.getAttribute('position');
+            const posArray = posAttribute.array;
+            
+            let lineIndex = 0;
+
+            // Update node positions based on velocities
+            for (let i = 0; i < particleCount; i++) {
+                let pBase = i * 3;
+                
+                posArray[pBase] += velocities[i].x;
+                posArray[pBase + 1] += velocities[i].y;
+                posArray[pBase + 2] += velocities[i].z;
+
+                // Boundary bounce
+                if (Math.abs(posArray[pBase]) > 600) velocities[i].x *= -1;
+                if (Math.abs(posArray[pBase + 1]) > 500) velocities[i].y *= -1;
+                if (Math.abs(posArray[pBase + 2]) > 400) velocities[i].z *= -1;
+
+                // Connection logic
+                for(let j = i + 1; j < particleCount; j++) {
+                    let jBase = j * 3;
+                    
+                    let dx = posArray[pBase] - posArray[jBase];
+                    let dy = posArray[pBase + 1] - posArray[jBase + 1];
+                    let dz = posArray[pBase + 2] - posArray[jBase + 2];
+                    
+                    let distSq = dx*dx + dy*dy + dz*dz;
+
+                    // Connect if close enough
+                    if (distSq < maxDistance * maxDistance) {
+                        if (lineIndex < maxLines) {
+                            linePositions[lineIndex * 6] = posArray[pBase];
+                            linePositions[lineIndex * 6 + 1] = posArray[pBase + 1];
+                            linePositions[lineIndex * 6 + 2] = posArray[pBase + 2];
+                            
+                            linePositions[lineIndex * 6 + 3] = posArray[jBase];
+                            linePositions[lineIndex * 6 + 4] = posArray[jBase + 1];
+                            linePositions[lineIndex * 6 + 5] = posArray[jBase + 2];
+                            lineIndex++;
+                        }
+                    }
+                }
+            }
+
+            // Hide unused lines
+            for(let i = lineIndex * 6; i < maxLines * 6; i++) {
+                linePositions[i] = 0;
+            }
+
+            posAttribute.needsUpdate = true;
+            lineGeometry.attributes.position.needsUpdate = true;
+            
+            // Adjust line opacity dynamically
+            if(lineIndex > 0) {
+                lineGeometry.setDrawRange(0, lineIndex * 2);
+            }
+
+            renderer.render(scene, camera);
+        }
+        
+        animateThree();
+
+        // Handle resize
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        /* =========================================================================
+           GSAP SCROLL ANIMATIONS
+           ========================================================================= */
+        gsap.registerPlugin(ScrollTrigger);
+
+        const reveals = document.querySelectorAll('.reveal');
+        reveals.forEach(el => {
+            gsap.to(el, {
+                scrollTrigger: {
+                    trigger: el,
+                    start: "top 85%",
+                    toggleActions: "play none none reverse"
+                },
+                y: 0,
+                opacity: 1,
+                duration: 0.8,
+                ease: "power3.out"
+            });
+        });
+
+        /* =========================================================================
+           COMMAND PALETTE LOGIC
+           ========================================================================= */
+        const cmdBg = document.getElementById('cmd-palette-bg');
+        const cmdInput = document.getElementById('cmd-input');
+        const cmdItems = document.querySelectorAll('.cmd-item');
+        let selectedCmdIndex = 0;
+        let isCmdOpen = false;
+
+        function toggleCmd() {
+            isCmdOpen = !isCmdOpen;
+            if(isCmdOpen) {
+                cmdBg.classList.add('active');
+                cmdInput.value = '';
+                filterCommands('');
+                setTimeout(() => cmdInput.focus(), 100);
+            } else {
+                cmdBg.classList.remove('active');
+                cmdInput.blur();
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            // Check for Ctrl+K or Cmd+K
+            if((e.ctrlKey || e.metaKey) && e.key === 'k') {
+                e.preventDefault();
+                toggleCmd();
+            }
+            
+            // Escape to close
+            if(e.key === 'Escape' && isCmdOpen) {
+                toggleCmd();
+            }
+
+            // Navigation within palette
+            if(isCmdOpen) {
+                const visibleItems = Array.from(cmdItems).filter(item => item.style.display !== 'none');
+                
+                if(e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    selectedCmdIndex = (selectedCmdIndex + 1) % visibleItems.length;
+                    updateSelection(visibleItems);
+                } else if(e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    selectedCmdIndex = (selectedCmdIndex - 1 + visibleItems.length) % visibleItems.length;
+                    updateSelection(visibleItems);
+                } else if(e.key === 'Enter') {
+                    e.preventDefault();
+                    if(visibleItems[selectedCmdIndex]) {
+                        executeCommand(visibleItems[selectedCmdIndex]);
+                    }
+                }
+            }
+        });
+
+        function updateSelection(visibleItems) {
+            cmdItems.forEach(i => i.classList.remove('selected'));
+            if(visibleItems[selectedCmdIndex]) {
+                visibleItems[selectedCmdIndex].classList.add('selected');
+                visibleItems[selectedCmdIndex].scrollIntoView({block: 'nearest'});
+            }
+        }
+
+        cmdInput.addEventListener('input', (e) => {
+            filterCommands(e.target.value.toLowerCase());
+        });
+
+        function filterCommands(query) {
+            let visibleCount = 0;
+            cmdItems.forEach(item => {
+                if(item.textContent.toLowerCase().includes(query)) {
+                    item.style.display = 'flex';
+                    visibleCount++;
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+            selectedCmdIndex = 0;
+            const visibleItems = Array.from(cmdItems).filter(item => item.style.display !== 'none');
+            updateSelection(visibleItems);
+        }
+
+        function executeCommand(el) {
+            const action = el.getAttribute('data-action');
+            const target = el.getAttribute('data-target');
+            
+            toggleCmd(); // Close palette
+
+            if(action === 'scroll') {
+                document.querySelector(target).scrollIntoView({behavior: 'smooth'});
+            } else if(action === 'link') {
+                window.location.href = target;
+            } else if(action === 'theme') {
+                // Theme toggle easter egg
+                document.body.classList.toggle('overload-mode');
+                const isOverload = document.body.classList.contains('overload-mode');
+                
+                if(isOverload) {
+                    pMaterial.color.setHex(0xff003c);
+                    lineMaterial.color.setHex(0xff003c);
+                    document.documentElement.style.setProperty('--neon', '#ff003c');
+                    document.documentElement.style.setProperty('--neon-glow', 'rgba(255, 0, 60, 0.4)');
+                    document.documentElement.style.setProperty('--accent', '#ff2a00');
+                } else {
+                    pMaterial.color.setHex(0x5e6ad2);
+                    lineMaterial.color.setHex(0x00f0ff);
+                    document.documentElement.style.setProperty('--neon', '#00f0ff');
+                    document.documentElement.style.setProperty('--neon-glow', 'rgba(0, 240, 255, 0.3)');
+                    document.documentElement.style.setProperty('--accent', '#5e6ad2');
+                }
+            }
+        }
+
+        // Click interaction for commands
+        cmdItems.forEach(item => {
+            item.addEventListener('click', () => executeCommand(item));
+            item.addEventListener('mouseenter', () => {
+                const visibleItems = Array.from(cmdItems).filter(i => i.style.display !== 'none');
+                selectedCmdIndex = visibleItems.indexOf(item);
+                updateSelection(visibleItems);
+            });
+        });
+
+        // Close on background click
+        cmdBg.addEventListener('click', (e) => {
+            if(e.target === cmdBg) toggleCmd();
+        });
+
+    </script>
+</body>
+</html>
